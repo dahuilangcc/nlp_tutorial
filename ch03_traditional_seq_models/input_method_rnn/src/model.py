@@ -20,7 +20,7 @@ class InputMethodRNNLM(nn.Module):
         output,_ = self.rnn(embeded)
         #从 output 中提取最后一个时间步的输出形状，作为最终特征，形状（N，hedden_size）
         last_hidden_state = output[:,-1,:]
-        print(last_hidden_state.shape)
+        #print(last_hidden_state.shape)
         # 全连接层
         result = self.fc(last_hidden_state)
         return result
