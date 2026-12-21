@@ -2,6 +2,7 @@ import torch
 from model import InputMethodRNNLM
 from config import *
 import jieba
+from tokenizer import JiebaTokenizer
 #预测核心逻辑：模型前向传播
 def predict_topk(model,inputs,k=5):
     model.eval()
@@ -12,20 +13,18 @@ def predict_topk(model,inputs,k=5):
     top_ids= torch.topk(outputs,k).indices.tolist()
     return top_ids
 # 预测函数：传入一串文本，得到接下来最可能的5个词
-def predict(text,k,model,id2word,word2id,device):
+def predict(text,k,model,tokenizer,device):
 
 
     # 4.处理文本，得到模型输入
-    #4.1分词
-    tokens = jieba.lcut(text)
-    #4.2 id化
-    ids = [word2id.get(token,word2id[UNK_TOKEN]) for token in tokens]
+    #4.1分词.id化
+    ids = tokenizer.encode(text)
     #4.3 转换为Tensor
     inputs = torch.tensor([ids]).to(device)
     #5.调用核心预测逻辑
     top_ids = predict_topk(model,inputs,k=k)
     #6.将id转成token
-    top_tokens = [id2word[id] for id in top_ids[0]]
+    top_tokens = [tokenizer.id2word[id] for id in top_ids[0]]
     return top_tokens
 
 #调用预测逻辑的应用程序
@@ -33,12 +32,10 @@ def run_predict():
     # 1.定义设备
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     # 2.获取词列表
-    with open(MODELS_DIR / VOCAB_FILE, 'r', encoding='utf-8') as f:
-        id2word = [lien.strip() for lien in f.readlines()]
-    word2id = {word: id for id, word in enumerate(id2word)}
+    tokenizer = JiebaTokenizer.from_vocab(MODELS_DIR/VOCAB_FILE)
     print("词表加载成功")
     # 3.加载模型
-    model = InputMethodRNNLM(vocab_size=len(id2word)).to(device)
+    model = InputMethodRNNLM(vocab_size=tokenizer.vocab_size).to(device)
     state_dict = torch.load(MODELS_DIR / BEST_MODEL)
     model.load_state_dict(state_dict)
     print("模型加载成功！")
@@ -66,7 +63,7 @@ def run_predict():
         print("输入历史文本：",input_history)
 
         #调用预测逻辑，得到预测结果
-        top5_tokens = predict(input_history,k=5,model=model,id2word=id2word,word2id=word2id,device=device)
+        top5_tokens = predict(input_history,k=5,model=model,tokenizer=tokenizer,device=device)
         print("预测结果：",top5_tokens)
 
 

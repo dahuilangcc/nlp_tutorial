@@ -7,7 +7,7 @@ from tqdm import tqdm
 from dataset import get_dataloader
 from model import InputMethodRNNLM
 from config import *
-
+from tokenizer import JiebaTokenizer
 from torch.utils.tensorboard import SummaryWriter
 
 # 定义函数：训练一个epoch，返回平均损失
@@ -40,12 +40,12 @@ def train():
     # 2. 构建数据集加载器
     train_loader = get_dataloader()
 
-    # 3. 获取词表
-    with open(MODELS_DIR/VOCAB_FILE, 'r', encoding='utf-8') as f:
-        vocab_list = [ line.strip() for line in f.readlines() ]
+    # 3. 创建分词器
+    tokenizer = JiebaTokenizer.from_vocab(MODELS_DIR/VOCAB_FILE)
+
 
     # 4. 定义模型
-    model = InputMethodRNNLM(vocab_size=len(vocab_list))
+    model = InputMethodRNNLM(vocab_size=tokenizer.vocab_size)
     model.to(device)
 
     # 5. 定义损失函数
